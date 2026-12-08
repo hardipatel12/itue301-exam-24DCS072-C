@@ -1,8 +1,6 @@
 const NodeCache = require('node-cache');
 
-const ttl = Number(process.env.CACHE_TTL_SECONDS) || 60;
-
-// Shared cache instance with 60-second TTL for doctor listings
-const doctorCache = new NodeCache({ stdTTL: ttl, checkperiod: 15 });
+// Single shared NodeCache instance with 60-second TTL for all requests
+const doctorCache = new NodeCache({ stdTTL: 60, checkperiod: 15 });
 
 module.exports = doctorCache;

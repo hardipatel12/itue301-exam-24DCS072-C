@@ -46,7 +46,14 @@ export default function App() {
               path="/doctor"
               element={
                 <ProtectedRoute allowedRoles={['doctor', 'admin']}>
-                  <Suspense fallback={<div className="card">Loading Doctor Panel...</div>}>
+                  <Suspense
+                    fallback={
+                      <div className="loading-state">
+                        <span className="loading-spinner" aria-hidden="true" />
+                        <span>Loading Doctor Panel...</span>
+                      </div>
+                    }
+                  >
                     <DoctorPanel />
                   </Suspense>
                 </ProtectedRoute>

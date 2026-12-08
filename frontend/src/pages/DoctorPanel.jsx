@@ -106,26 +106,27 @@ export default function DoctorPanel() {
 
   return (
     <div>
-      <h2>Doctor Panel</h2>
+      <div className="page-header">
+        <div>
+          <h2 className="page-title">Doctor Panel</h2>
+          <p className="page-subtitle">
+            Manage clinic booking availability and advance patient consultations sequentially.
+          </p>
+        </div>
+      </div>
 
       {doctor && (
-        <div
-          className="card"
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '1rem',
-          }}
-        >
+        <div className="card doctor-banner">
           <div>
-            <strong>{doctor.name}</strong> — {doctor.specialization}
-            <div style={{ fontSize: '0.9rem', color: '#475569' }}>
-              Status:{' '}
-              <strong style={{ color: doctor.isAvailable ? '#166534' : '#991b1b' }}>
+            <div>
+              <span className="doctor-name">{doctor.name}</span>
+              <span className="doctor-spec">— {doctor.specialization}</span>
+            </div>
+            <div className="doctor-availability">
+              Booking Status:{' '}
+              <span className={`badge ${doctor.isAvailable ? 'badge-completed' : 'badge-cancelled'}`}>
                 {doctor.isAvailable ? 'Available for Booking' : 'Unavailable'}
-              </strong>
+              </span>
             </div>
           </div>
           <button
@@ -143,11 +144,49 @@ export default function DoctorPanel() {
         </div>
       )}
 
-      {loading && <div className="card">Loading doctor schedule...</div>}
+      {!loading && !error && (
+        <div className="stats-grid">
+          <div className="stat-card">
+            <div className="stat-label">Total</div>
+            <div className="stat-value">{appointments.length}</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Booked</div>
+            <div className="stat-value">
+              {appointments.filter((a) => a.status === 'booked').length}
+            </div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Checked-In</div>
+            <div className="stat-value">
+              {appointments.filter((a) => a.status === 'checked-in').length}
+            </div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">In Consultation</div>
+            <div className="stat-value">
+              {appointments.filter((a) => a.status === 'in-consultation').length}
+            </div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Completed</div>
+            <div className="stat-value">
+              {appointments.filter((a) => a.status === 'completed').length}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {loading && (
+        <div className="loading-state">
+          <span className="loading-spinner" aria-hidden="true" />
+          <span>Loading doctor schedule...</span>
+        </div>
+      )}
       {error && <div className="alert alert-error">{error}</div>}
 
       {!loading && !error && appointments.length === 0 && (
-        <div className="card">No appointments assigned yet.</div>
+        <div className="card empty-state">No appointments assigned yet.</div>
       )}
 
       {!loading &&
@@ -155,21 +194,18 @@ export default function DoctorPanel() {
           const actions = SEQUENTIAL_ACTIONS[appt.status] || [];
           return (
             <AppointmentCard key={appt._id} appointment={appt}>
-              {actions.length > 0 && (
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
-                  {actions.map((action) => (
-                    <button
-                      key={action.nextStatus}
-                      type="button"
-                      className={`btn ${action.className}`}
-                      disabled={updatingId === appt._id}
-                      onClick={() => handleStatusChange(appt._id, action.nextStatus)}
-                    >
-                      {updatingId === appt._id ? 'Updating...' : action.label}
-                    </button>
-                  ))}
-                </div>
-              )}
+              {actions.length > 0 &&
+                actions.map((action) => (
+                  <button
+                    key={action.nextStatus}
+                    type="button"
+                    className={`btn ${action.className}`}
+                    disabled={updatingId === appt._id}
+                    onClick={() => handleStatusChange(appt._id, action.nextStatus)}
+                  >
+                    {updatingId === appt._id ? 'Updating...' : action.label}
+                  </button>
+                ))}
             </AppointmentCard>
           );
         })}

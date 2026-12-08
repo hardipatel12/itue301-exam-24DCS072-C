@@ -2,48 +2,54 @@ const Doctor = require('../models/Doctor');
 const doctorCache = require('../config/cache');
 const AppError = require('../utils/AppError');
 
+const DOCTORS_CACHE_KEY = 'doctors:all';
+
+function applyDoctorQueryFilters(doctors, query) {
+  let result = doctors;
+  if (query.specialization) {
+    result = result.filter((doc) => doc.specialization === query.specialization);
+  }
+  if (query.available === 'true') {
+    result = result.filter((doc) => doc.isAvailable === true);
+  } else if (query.available === 'false') {
+    result = result.filter((doc) => doc.isAvailable === false);
+  }
+  return result;
+}
+
 /**
  * GET /api/v1/doctors
- * Cached via node-cache (60s TTL) with X-Cache: HIT|MISS header.
+ * Uses a single shared NodeCache instance and key 'doctors:all' (60s TTL).
  */
 async function getDoctors(req, res, next) {
   try {
     const start = process.hrtime.bigint();
-    const filter = {};
-    if (req.query.specialization) {
-      filter.specialization = req.query.specialization;
-    }
-    if (req.query.available === 'true') {
-      filter.isAvailable = true;
-    } else if (req.query.available === 'false') {
-      filter.isAvailable = false;
-    }
+    const cachedDoctors = doctorCache.get(DOCTORS_CACHE_KEY);
 
-    const cacheKey = `doctors:${JSON.stringify(filter)}`;
-    const cached = doctorCache.get(cacheKey);
-
-    if (cached) {
+    if (cachedDoctors !== undefined) {
+      const filtered = applyDoctorQueryFilters(cachedDoctors, req.query);
       const elapsedMs = (Number(process.hrtime.bigint() - start) / 1e6).toFixed(2);
       res.set('X-Cache', 'HIT');
       res.set('X-Response-Time', `${elapsedMs}ms`);
       return res.status(200).json({
         success: true,
-        count: cached.length,
-        data: cached,
+        count: filtered.length,
+        data: filtered,
       });
     }
 
-    const doctors = await Doctor.find(filter).sort({ name: 1 }).lean();
-    doctorCache.set(cacheKey, doctors);
+    const allDoctors = await Doctor.find({}).sort({ name: 1 }).lean();
+    doctorCache.set(DOCTORS_CACHE_KEY, allDoctors);
 
+    const filtered = applyDoctorQueryFilters(allDoctors, req.query);
     const elapsedMs = (Number(process.hrtime.bigint() - start) / 1e6).toFixed(2);
     res.set('X-Cache', 'MISS');
     res.set('X-Response-Time', `${elapsedMs}ms`);
 
     res.status(200).json({
       success: true,
-      count: doctors.length,
-      data: doctors,
+      count: filtered.length,
+      data: filtered,
     });
   } catch (err) {
     next(err);
@@ -52,7 +58,7 @@ async function getDoctors(req, res, next) {
 
 /**
  * PATCH /api/v1/doctors/:id
- * Updates doctor availability and invalidates the doctors cache.
+ * Updates doctor availability and invalidates 'doctors:all' cache.
  */
 async function updateDoctorAvailability(req, res, next) {
   try {
@@ -79,7 +85,7 @@ async function updateDoctorAvailability(req, res, next) {
     }
 
     await doctor.save();
-    doctorCache.flushAll();
+    doctorCache.del(DOCTORS_CACHE_KEY);
 
     res.status(200).json({
       success: true,

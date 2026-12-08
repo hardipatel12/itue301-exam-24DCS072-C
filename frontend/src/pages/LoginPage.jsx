@@ -46,31 +46,39 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="card" style={{ maxWidth: '460px', margin: '2rem auto' }}>
-      <h2 style={{ marginTop: 0 }}>{mode === 'login' ? 'Sign In to MediSlot' : 'Patient Registration'}</h2>
+    <div className="auth-wrapper">
+      <div className="card auth-card">
+        <div className="auth-header">
+          <h2>{mode === 'login' ? 'Sign In to MediSlot' : 'Patient Registration'}</h2>
+          <p className="auth-subtitle">
+            {mode === 'login'
+              ? 'Access your clinic appointments and consultations.'
+              : 'Create a patient account to book clinic or video visits.'}
+          </p>
+        </div>
 
-      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-        <button
-          type="button"
-          className={`btn ${mode === 'login' ? 'btn-primary' : 'btn-outline'}`}
-          onClick={() => {
-            setMode('login');
-            setError('');
-          }}
-        >
-          Login
-        </button>
-        <button
-          type="button"
-          className={`btn ${mode === 'register' ? 'btn-primary' : 'btn-outline'}`}
-          onClick={() => {
-            setMode('register');
-            setError('');
-          }}
-        >
-          Register (Patient)
-        </button>
-      </div>
+        <div className="auth-tabs">
+          <button
+            type="button"
+            className={`auth-tab ${mode === 'login' ? 'auth-tab-active' : 'auth-tab-inactive'}`}
+            onClick={() => {
+              setMode('login');
+              setError('');
+            }}
+          >
+            Login
+          </button>
+          <button
+            type="button"
+            className={`auth-tab ${mode === 'register' ? 'auth-tab-active' : 'auth-tab-inactive'}`}
+            onClick={() => {
+              setMode('register');
+              setError('');
+            }}
+          >
+            Register (Patient)
+          </button>
+        </div>
 
       {error && <div className="alert alert-error">{error}</div>}
 
@@ -135,7 +143,7 @@ export default function LoginPage() {
 
       <div className="demo-box">
         <strong>Seeded Demo Accounts:</strong>
-        <div style={{ marginTop: '0.4rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <div className="demo-actions">
           <button type="button" className="btn btn-outline" onClick={() => fillDemo('patient@medislot.com')}>
             Fill Patient
           </button>
@@ -143,6 +151,7 @@ export default function LoginPage() {
             Fill Doctor (Dr. Sharma)
           </button>
         </div>
+      </div>
       </div>
     </div>
   );

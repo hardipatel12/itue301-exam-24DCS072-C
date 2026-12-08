@@ -76,17 +76,24 @@ describe('MediSlot Set B API Audit Tests', () => {
     doctorToken = loginDoctor.body.token;
   });
 
-  it('caches GET /api/v1/doctors (MISS then HIT) and invalidates on PATCH /api/v1/doctors/:id', async () => {
+  it('caches GET /api/v1/doctors under key "doctors:all" (MISS then HIT) with stdTTL=60 and invalidates only on PATCH /api/v1/doctors/:id', async () => {
+    assert.equal(doctorCache.options.stdTTL, 60);
     doctorCache.flushAll();
 
     const missRes = await request(app).get('/api/v1/doctors');
     assert.equal(missRes.status, 200);
     assert.equal(missRes.headers['x-cache'], 'MISS');
     assert.ok(missRes.body.data.length >= 3);
+    assert.deepEqual(doctorCache.keys(), ['doctors:all']);
 
     const hitRes = await request(app).get('/api/v1/doctors');
     assert.equal(hitRes.status, 200);
     assert.equal(hitRes.headers['x-cache'], 'HIT');
+
+    const hitFilteredRes = await request(app).get('/api/v1/doctors?specialization=Cardiology');
+    assert.equal(hitFilteredRes.status, 200);
+    assert.equal(hitFilteredRes.headers['x-cache'], 'HIT');
+    assert.equal(hitFilteredRes.body.data.length, 1);
 
     console.log(
       `[Cache Timing] MISS=${missRes.headers['x-response-time']}, HIT=${hitRes.headers['x-response-time']}`
@@ -107,10 +114,15 @@ describe('MediSlot Set B API Audit Tests', () => {
       .send({ isAvailable: false });
     assert.equal(patchRes.status, 200);
     assert.equal(patchRes.body.data.isAvailable, false);
+    assert.deepEqual(doctorCache.keys(), []);
 
     const afterInvalidateRes = await request(app).get('/api/v1/doctors');
     assert.equal(afterInvalidateRes.status, 200);
     assert.equal(afterInvalidateRes.headers['x-cache'], 'MISS');
+
+    const afterRewarmHit = await request(app).get('/api/v1/doctors');
+    assert.equal(afterRewarmHit.status, 200);
+    assert.equal(afterRewarmHit.headers['x-cache'], 'HIT');
 
     // Restore availability
     await request(app)

@@ -14,7 +14,8 @@ export default function NavBar() {
   return (
     <nav className="navbar">
       <Link to="/" className="navbar-brand">
-        MediSlot Clinic
+        <span className="brand-mark" aria-hidden="true">+</span>
+        <span>MediSlot Clinic</span>
       </Link>
 
       <div className="navbar-links">
@@ -32,7 +33,7 @@ export default function NavBar() {
             <span className="navbar-user">
               {user?.name} ({user?.role})
             </span>
-            <button type="button" className="btn btn-outline" onClick={handleLogout}>
+            <button type="button" className="btn btn-nav-logout" onClick={handleLogout}>
               Logout
             </button>
           </>

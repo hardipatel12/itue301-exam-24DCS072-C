@@ -102,109 +102,128 @@ export default function BookAppointmentPage() {
   }
 
   return (
-    <div className="card">
-      <h2 style={{ marginTop: 0 }}>Book Appointment</h2>
+    <div>
+      <div className="page-header">
+        <div>
+          <h2 className="page-title">Book Appointment</h2>
+          <p className="page-subtitle">
+            Select a specialist, choose your preferred slot, and review your consultation fee.
+          </p>
+        </div>
+      </div>
 
-      {loadingDoctors && <p>Loading available doctors...</p>}
-      {error && <div className="alert alert-error">{error}</div>}
-      {successMsg && <div className="alert alert-success">{successMsg}</div>}
+      <div className="card">
+        {loadingDoctors && (
+          <div className="loading-state">
+            <span className="loading-spinner" aria-hidden="true" />
+            <span>Loading available doctors...</span>
+          </div>
+        )}
+        {error && <div className="alert alert-error">{error}</div>}
+        {successMsg && <div className="alert alert-success">{successMsg}</div>}
 
-      {!loadingDoctors && doctors.length === 0 && (
-        <p>No doctors are currently registered in the clinic.</p>
-      )}
+        {!loadingDoctors && doctors.length === 0 && (
+          <div className="empty-state">No doctors are currently registered in the clinic.</div>
+        )}
 
-      {!loadingDoctors && doctors.length > 0 && (
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="doctor">Doctor</label>
-            <select
-              id="doctor"
-              value={doctorId}
-              onChange={(e) => handleDoctorChange(e.target.value)}
-              required
+        {!loadingDoctors && doctors.length > 0 && (
+          <form onSubmit={handleSubmit}>
+            <div className="form-group">
+              <label htmlFor="doctor">Doctor</label>
+              <select
+                id="doctor"
+                value={doctorId}
+                onChange={(e) => handleDoctorChange(e.target.value)}
+                required
+              >
+                {doctors.map((doc) => (
+                  <option key={doc._id} value={doc._id} disabled={!doc.isAvailable}>
+                    {doc.name} — {doc.specialization} (₹{doc.consultationFee})
+                    {!doc.isAvailable ? ' [Unavailable]' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="form-grid">
+              <div className="form-group">
+                <label htmlFor="appointmentDate">Appointment Date</label>
+                <input
+                  id="appointmentDate"
+                  type="date"
+                  min={getTodayDateString()}
+                  value={appointmentDate}
+                  onChange={(e) => setAppointmentDate(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="timeSlot">Time Slot</label>
+                <select
+                  id="timeSlot"
+                  value={timeSlot}
+                  onChange={(e) => setTimeSlot(e.target.value)}
+                  required
+                >
+                  {(selectedDoctor?.availableSlots || []).map((slot) => (
+                    <option key={slot} value={slot}>
+                      {slot}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="visitType">Visit Type</label>
+              <select
+                id="visitType"
+                value={visitType}
+                onChange={(e) => setVisitType(e.target.value)}
+                required
+              >
+                <option value="in-person">In-Person Consultation (100%)</option>
+                <option value="video">Video Consultation (80% fee)</option>
+              </select>
+            </div>
+
+            <div className="fee-box">
+              <div>
+                <span className="fee-label">Calculated Payable Fee</span>
+                {visitType === 'video' && selectedDoctor && (
+                  <span className="fee-note">
+                    20% video discount applied on ₹{selectedDoctor.consultationFee}
+                  </span>
+                )}
+              </div>
+              <span className="fee-amount">₹{calculatedFee}</span>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="reason">Reason for Visit</label>
+              <textarea
+                id="reason"
+                rows={3}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                required
+                minLength={3}
+                maxLength={500}
+                placeholder="Describe symptoms or consultation purpose..."
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={submitting || !selectedDoctor?.isAvailable}
             >
-              {doctors.map((doc) => (
-                <option key={doc._id} value={doc._id} disabled={!doc.isAvailable}>
-                  {doc.name} — {doc.specialization} (₹{doc.consultationFee})
-                  {!doc.isAvailable ? ' [Unavailable]' : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="appointmentDate">Appointment Date</label>
-            <input
-              id="appointmentDate"
-              type="date"
-              min={getTodayDateString()}
-              value={appointmentDate}
-              onChange={(e) => setAppointmentDate(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="timeSlot">Time Slot</label>
-            <select
-              id="timeSlot"
-              value={timeSlot}
-              onChange={(e) => setTimeSlot(e.target.value)}
-              required
-            >
-              {(selectedDoctor?.availableSlots || []).map((slot) => (
-                <option key={slot} value={slot}>
-                  {slot}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="visitType">Visit Type</label>
-            <select
-              id="visitType"
-              value={visitType}
-              onChange={(e) => setVisitType(e.target.value)}
-              required
-            >
-              <option value="in-person">In-Person Consultation (100%)</option>
-              <option value="video">Video Consultation (80% fee)</option>
-            </select>
-          </div>
-
-          <div className="fee-box">
-            <strong>Calculated Consultation Fee:</strong> ₹{calculatedFee}{' '}
-            {visitType === 'video' && selectedDoctor && (
-              <span style={{ fontSize: '0.85rem', color: '#475569' }}>
-                (20% video discount applied on ₹{selectedDoctor.consultationFee})
-              </span>
-            )}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="reason">Reason for Visit</label>
-            <textarea
-              id="reason"
-              rows={3}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              required
-              minLength={3}
-              maxLength={500}
-              placeholder="Describe symptoms or consultation purpose..."
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={submitting || !selectedDoctor?.isAvailable}
-          >
-            {submitting ? 'Booking...' : 'Confirm Booking'}
-          </button>
-        </form>
-      )}
+              {submitting ? 'Booking...' : 'Confirm Booking'}
+            </button>
+          </form>
+        )}
+      </div>
     </div>
   );
 }

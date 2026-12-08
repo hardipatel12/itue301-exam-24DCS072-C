@@ -77,7 +77,17 @@ export default function MyAppointmentsPage() {
 
   return (
     <div>
-      <h2>My Appointments</h2>
+      <div className="page-header">
+        <div>
+          <h2 className="page-title">My Appointments</h2>
+          <p className="page-subtitle">
+            View upcoming and past visits, filter by status or visit type, and manage bookings.
+          </p>
+        </div>
+        {!loading && !error && (
+          <span className="count-pill">{filteredAppointments.length} shown</span>
+        )}
+      </div>
 
       <div className="card filters-row">
         <div className="form-group" style={{ marginBottom: 0 }}>
@@ -110,11 +120,16 @@ export default function MyAppointmentsPage() {
         </div>
       </div>
 
-      {loading && <div className="card">Loading your appointments...</div>}
+      {loading && (
+        <div className="loading-state">
+          <span className="loading-spinner" aria-hidden="true" />
+          <span>Loading your appointments...</span>
+        </div>
+      )}
       {error && <div className="alert alert-error">{error}</div>}
 
       {!loading && !error && filteredAppointments.length === 0 && (
-        <div className="card">No appointments match the selected filters.</div>
+        <div className="card empty-state">No appointments match the selected filters.</div>
       )}
 
       {!loading &&
